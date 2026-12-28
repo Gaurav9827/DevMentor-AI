@@ -9,7 +9,7 @@ REST API for DevMentor AI, built with Node.js, Express, Mongoose, and JWT authen
 - Access-token authentication
 - Refresh-token rotation using an HTTP-only cookie
 - Logout and current-user profile endpoints
-- Mentor profile create/update and retrieval
+- Mentor profile management, availability slots, and public mentor discovery
 - Request validation and centralized error handling
 - MongoDB persistence
 
@@ -89,6 +89,10 @@ All routes are mounted under `/api/v1`.
 | `GET` | `/auth/google/callback` | No | Google OAuth callback |
 | `GET` | `/mentor/me` | Bearer mentor access token | Retrieve the mentor profile |
 | `PUT` | `/mentor/me` | Bearer mentor access token | Create or update the mentor profile |
+| `POST` | `/mentor/me/slots` | Bearer mentor access token | Add a future availability slot |
+| `DELETE` | `/mentor/me/slots/:slotId` | Bearer mentor access token | Remove an available slot |
+| `GET` | `/mentor` | No | List approved mentors, optionally filtered by skill |
+| `GET` | `/mentor/:id` | No | Retrieve an approved mentor by mentor profile ID |
 
 Start Google login from:
 
@@ -147,6 +151,42 @@ Use `PUT /api/v1/mentor/me` with a mentor account's access token:
 `bio` must be 10-500 characters. `skills` must contain at least one non-empty text value and is normalized to lowercase. `price.amount` must be an integer of at least 100. `price.currency` is optional and defaults to `INR`; supported values are `INR` and `USD`.
 
 Use `GET /api/v1/mentor/me` to retrieve the authenticated mentor's profile. Both mentor endpoints require the authenticated user to have the `mentor` role.
+
+### Mentor Slots
+
+Create an availability slot with `POST /api/v1/mentor/me/slots`:
+
+```json
+{
+  "startAt": "2026-12-29T10:00:00.000Z"
+}
+```
+
+`startAt` must be a valid ISO 8601 timestamp in the future. Create the mentor profile before adding slots. Remove an available (not booked) slot with:
+
+```text
+DELETE /api/v1/mentor/me/slots/<slot-id>
+```
+
+### Public Mentor Discovery
+
+List approved mentors:
+
+```text
+GET /api/v1/mentor
+```
+
+Filter the approved mentor list by skill:
+
+```text
+GET /api/v1/mentor?skill=node.js
+```
+
+The `skill` query is trimmed and normalized to lowercase. Retrieve one approved mentor by mentor profile ID:
+
+```text
+GET /api/v1/mentor/<mentor-profile-id>
+```
 
 ## Project Structure
 

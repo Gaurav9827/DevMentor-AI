@@ -16,3 +16,34 @@ export const upsertMentor = async (user, data) => {
         }
     ).populate('user', 'name');
 };
+
+
+
+export const addSlots = async (user, startAt) => {
+
+    return await mentorModel.findOneAndUpdate({ user, 'slots.startAt': { $ne: startAt } },
+        { $push: { slots: { startAt } } },
+        { new: true, runValidators: true }
+    )
+}
+
+
+export const removeSlot = (user, slotId) =>
+    mentorModel.findOneAndUpdate(
+        { user, slots: { $elemMatch: { _id: slotId, isBooked: false } } },
+        { $pull: { slots: { _id: slotId } } },
+        { new: true }
+    );
+
+
+export const listApproved = (skill) => {
+    const filter = { status: 'approved' };
+    if (skill) filter.skills = skill;
+    return mentorModel.find(filter).select('-email -slots.heldBy -slots.heldUntil').populate('user', 'name');
+};
+
+
+export const findApprovedById = (id) =>
+    mentorModel.findOne({ _id: id, status: 'approved' })
+        .select('-email -slots.heldBy -slots.heldUntil')
+        .populate('user', 'name');

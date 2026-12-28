@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 const slotSchema = new mongoose.Schema({
-    createdAt: {
+    startAt: {
         type: Date,
         required: true,
     },
@@ -58,7 +58,7 @@ const mentorSchema = new mongoose.Schema({
         enum: ['pending', 'approved', 'rejected'],
         default: 'pending'
     },
-    slot: [slotSchema]
+    slots: [slotSchema]
 
 
 }, {

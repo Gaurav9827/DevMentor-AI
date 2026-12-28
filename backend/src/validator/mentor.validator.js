@@ -21,3 +21,11 @@ export const mentorProfileValidator = [
         .optional()
         .isIn(['INR', 'USD']).withMessage('Currency must be INR or USD'),
 ]
+
+export const mentorSlotValidator = [
+    body('startAt')
+        .exists({ checkNull: true }).withMessage('Start time is required').bail()
+        .isISO8601().withMessage('Start time must be a valid ISO 8601 date').bail()
+        .custom((value) => new Date(value) > new Date())
+        .withMessage('Start time must be in the future'),
+];
