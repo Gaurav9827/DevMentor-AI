@@ -4,7 +4,7 @@ import { AppError } from "./AppError.js"
 
 export const issuesToken = (user) => {
 
-    const payload = { id: String(user.id), email: user.email }
+    const payload = { id: String(user.id), email: user.email, role: user.role }
     return {
         accessToken: jwt.sign(payload, env.accessTokenSecret, {
             algorithm: 'HS256', expiresIn: '15m'
@@ -19,9 +19,17 @@ export const issuesToken = (user) => {
 
 export const verifyToken = (token, secret) => {
 
-    const payload = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    let payload;
+    try {
+        payload = jwt.verify(token, secret, { algorithms: ['HS256'] });
+    } catch {
+        throw new AppError(401, 'Invalid or expired token');
+    }
+
+
     if (typeof payload !== 'object' || !/^[a-f\d]{24}$/i.test(payload.id)
         || typeof payload.email !== 'string') {
+
         throw new AppError(401, "Invalid or expires token")
     }
     return payload

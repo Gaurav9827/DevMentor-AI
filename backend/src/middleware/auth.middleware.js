@@ -5,9 +5,15 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 
 
 export const requireAuth = asyncHandler(async (req, _res, next) => {
+
+
     const match = /^Bearer ([^\s]+)$/i.exec(req.headers.authorization || '');
+    
     if (!match) throw new AppError(401, 'Authentication required');
+    
     const payload = verifyAccessToken(match[1]);
+    
     req.user = payload;
+    
     next();
 });

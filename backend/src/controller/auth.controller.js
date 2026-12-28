@@ -25,6 +25,7 @@ const publicUser = (user) => {
         id: String(user._id),
         name: user.name,
         email: user.email,
+        role: user.role,
         createdAt: user.createdAt
     }
 }
@@ -37,7 +38,7 @@ const setRefreshToken = (res, token) => {
 
 export const establishSessions = async (user, res) => {
 
-    const token = issuesToken({ id: String(user._id), email: user.email })
+    const token = issuesToken({ id: String(user._id), email: user.email,role:user.role })
 
     const updated = await updateRefreshToken(String(user._id), token.refreshToken)
     if (!updated) throw new AppError(401, 'Authentication required');
@@ -47,15 +48,13 @@ export const establishSessions = async (user, res) => {
 }
 
 export const register = async (req, res) => {
+    const { name, email, password, role } = req.body;
+    const safeRole = role === 'mentor' ? 'mentor' : 'student';
 
-    const { name, email, password } = req.body
-    const user = await createUser({ name, email, password })
+    const user = await createUser({ name, email, password, role: safeRole });
 
-    return sendSuccess(res, 201, "Account Created", await establishSessions
-        (user, res)
-    )
-
-}
+    return sendSuccess(res, 201, 'Account created', await establishSessions(user, res));
+};
 
 
 
@@ -83,17 +82,24 @@ export async function refresh(req, res) {
 
     const token = req.cookies[cookieName];
 
-
     if (!token) throw new AppError(401, 'Session expired. Please sign in again.');
+
     const payload = verifyRefreshToken(token);
+
     const user = await findUserByIdWithRefreshToken(payload.id);
+
     if (!user || user.refreshToken !== token) {
         throw new AppError(401, 'Session expired. Please sign in again.');
     }
-    const tokens = issuesToken({ id: String(user._id), email: user.email });
+
+    const tokens = issuesToken({ id: String(user._id), email: user.email, role: user.role });
+
     const updated = await updateRefreshToken(String(user._id), tokens.refreshToken, token);
+
     if (!updated) throw new AppError(401, 'Session expired. Please sign in again.');
+
     setRefreshToken(res, tokens.refreshToken);
+
     sendSuccess(res, 200, 'Session refreshed', {
         user: publicUser(updated), accessToken: tokens.accessToken,
     });

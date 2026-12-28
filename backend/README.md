@@ -9,6 +9,7 @@ REST API for DevMentor AI, built with Node.js, Express, Mongoose, and JWT authen
 - Access-token authentication
 - Refresh-token rotation using an HTTP-only cookie
 - Logout and current-user profile endpoints
+- Mentor profile create/update and retrieval
 - Request validation and centralized error handling
 - MongoDB persistence
 
@@ -86,6 +87,8 @@ All routes are mounted under `/api/v1`.
 | `GET` | `/auth/me` | Bearer access token | Retrieve the current user |
 | `GET` | `/auth/google` | No | Start Google OAuth login |
 | `GET` | `/auth/google/callback` | No | Google OAuth callback |
+| `GET` | `/mentor/me` | Bearer mentor access token | Retrieve the mentor profile |
+| `PUT` | `/mentor/me` | Bearer mentor access token | Create or update the mentor profile |
 
 Start Google login from:
 
@@ -125,6 +128,25 @@ Authorization: Bearer <access-token>
 ```
 
 The refresh token is stored in an HTTP-only `refreshToken` cookie scoped to `/api/v1/auth`.
+
+### Mentor Profile Payload
+
+Use `PUT /api/v1/mentor/me` with a mentor account's access token:
+
+```json
+{
+  "bio": "Senior engineer with experience mentoring backend developers.",
+  "skills": ["Node.js", "MongoDB", "System Design"],
+  "price": {
+    "amount": 100,
+    "currency": "INR"
+  }
+}
+```
+
+`bio` must be 10-500 characters. `skills` must contain at least one non-empty text value and is normalized to lowercase. `price.amount` must be an integer of at least 100. `price.currency` is optional and defaults to `INR`; supported values are `INR` and `USD`.
+
+Use `GET /api/v1/mentor/me` to retrieve the authenticated mentor's profile. Both mentor endpoints require the authenticated user to have the `mentor` role.
 
 ## Project Structure
 

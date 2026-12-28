@@ -14,6 +14,10 @@ export const registerValidator = [
         .matches(/\d/).withMessage('Include at least one number')
         .custom((value) => Buffer.byteLength(value, 'utf8') <= 72)
         .withMessage('Password must be at most 72 UTF-8 bytes'),
+
+    body('role')
+        .optional()
+        .isIn(['student', 'mentor']).withMessage('Role must be student or mentor'),
 ]
 
 
