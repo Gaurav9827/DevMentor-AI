@@ -42,6 +42,10 @@ const userSchema = new mongoose.Schema({
         enum: ['student', 'mentor', 'admin'],
         default: 'student'
     },
+    roleSelected: {
+        type: Boolean,
+        default: true
+    }
 }, { timestamps: true });
 
 

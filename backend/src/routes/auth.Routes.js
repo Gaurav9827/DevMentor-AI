@@ -4,7 +4,7 @@ import { AppError } from "../utils/AppError.js"
 import { loginValidator, registerValidator } from "../validator/authvalidator.js"
 import { validate, validateLogin } from "../middleware/validate.middleware.js"
 import { asyncHandler } from "../utils/asyncHandler.js"
-import { googleCallback, login, logout, me, refresh, register } from "../controller/auth.controller.js"
+import { googleCallback, login, logout, me, refresh, register, selectRole } from "../controller/auth.controller.js"
 import { requireAuth } from "../middleware/auth.middleware.js"
 import passport from "../config/passport.js"
 
@@ -33,11 +33,11 @@ router.post('/logout', asyncHandler(logout));
 router.get('/me', requireAuth, asyncHandler(me));
 
 router.get('/google',
-  passport.authenticate('google', {
-    scope: ['profile', 'email'],
-    prompt: 'select_account',
-    session: false,
-  })
+    passport.authenticate('google', {
+        scope: ['profile', 'email'],
+        prompt: 'select_account',
+        session: false,
+    })
 );
 
 router.get('/google/callback',
@@ -49,5 +49,8 @@ router.get('/google/callback',
             next();
         })(req, res, next),
     asyncHandler(googleCallback));
+
+router.patch('/role', requireAuth, asyncHandler(selectRole));
+
 
 export default router

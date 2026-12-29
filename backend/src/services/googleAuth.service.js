@@ -2,6 +2,7 @@ import {
     createUser,
     findUserByEmail,
     findUserByGoogleId,
+    linkGoogleAccount,
 } from "../dao/user.dao.js";
 
 export async function findOrCreateGoogleUser(profile) {
@@ -19,13 +20,18 @@ export async function findOrCreateGoogleUser(profile) {
     }
 
     const email = googleUser.email.toLowerCase();
-    if (await findUserByEmail(email)) {
-        return null;
+    const existingEmailUser = await findUserByEmail(email);
+    if (existingEmailUser) {
+        if (existingEmailUser.googleId) {
+            return null;
+        }
+        return linkGoogleAccount(existingEmailUser._id, googleId);
     }
 
     return createUser({
         googleId,
         email,
         name: profile.displayName,
+         roleSelected: false,
     });
 }

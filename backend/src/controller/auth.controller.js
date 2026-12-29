@@ -1,7 +1,7 @@
 
 import bcrypt from "bcryptjs"
 import { issuesToken, verifyRefreshToken } from "../utils/jwt.js"
-import { clearRefreshToken, createUser, findUserByEmail, findUserById, findUserByIdWithRefreshToken, updateRefreshToken } from "../dao/user.dao.js"
+import { chooseRole, clearRefreshToken, createUser, findUserByEmail, findUserById, findUserByIdWithRefreshToken, updateRefreshToken } from "../dao/user.dao.js"
 import { sendSuccess } from "../utils/apiResponse.js"
 import { env } from "../config/env.js"
 import { AppError } from "../utils/AppError.js"
@@ -26,6 +26,7 @@ const publicUser = (user) => {
         name: user.name,
         email: user.email,
         role: user.role,
+        roleSelected: user.roleSelected,
         createdAt: user.createdAt
     }
 }
@@ -108,6 +109,7 @@ export async function refresh(req, res) {
 
 
 
+
 export async function logout(req, res) {
     res.clearCookie(cookieName, cookieOptions);
     const token = req.cookies[cookieName];
@@ -127,3 +129,17 @@ export async function me(req, res) {
 export async function googleCallback(req, res) {
     sendSuccess(res, 200, 'Google login successful', await establishSessions(req.user, res));
 }
+
+
+
+export const selectRole = async (req, res) => {
+    const { role } = req.body || {};
+    if (!['student', 'mentor'].includes(role)) {
+        throw new AppError(400, 'Role must be student or mentor');
+    }
+
+    const user = await chooseRole(req.user.id, role);
+    if (!user) throw new AppError(409, 'Role is already selected');
+
+    return sendSuccess(res, 200, 'Role selected', await establishSessions(user, res));
+};

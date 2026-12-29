@@ -19,6 +19,14 @@ export async function findUserByGoogleId(googleId) {
     return await userModel.findOne({ googleId }).exec();
 }
 
+export async function linkGoogleAccount(id, googleId) {
+    return await userModel.findOneAndUpdate(
+        { _id: id, googleId: { $exists: false } },
+        { googleId },
+        { returnDocument: 'after' }
+    ).exec();
+}
+
 export async function findUserByIdWithRefreshToken(id) {
     return await userModel.findById(id).select('+refreshToken').exec()
 
@@ -42,4 +50,13 @@ export async function clearRefreshToken(id, token) {
         { _id: id, refreshToken: token }, { refreshToken: null }, { new: true },
     ).exec();
 
+}
+
+
+export async function chooseRole(id, role) {
+    return await userModel.findOneAndUpdate(
+        { _id: id, roleSelected: false },
+        { role, roleSelected: true },
+        { returnDocument: 'after' }
+    );
 }

@@ -47,3 +47,13 @@ export const findApprovedById = (id) =>
     mentorModel.findOne({ _id: id, status: 'approved' })
         .select('-email -slots.heldBy -slots.heldUntil')
         .populate('user', 'name');
+
+
+export const listPending = () => {
+    return mentorModel.find({ status: 'pending' }).populate("user", "name email")
+}
+
+
+export const setStatus = (id, status) => {
+    return mentorModel.findByIdAndUpdate(id, { status }, { returnDocument: 'after' })
+}

@@ -6,6 +6,8 @@ REST API for DevMentor AI, built with Node.js, Express, Mongoose, and JWT authen
 
 - User registration and login
 - Google OAuth login
+- Student/Mentor role selection for new Google users
+- Automatic Google linking for existing email/password accounts
 - Access-token authentication
 - Refresh-token rotation using an HTTP-only cookie
 - Logout and current-user profile endpoints
@@ -87,6 +89,7 @@ All routes are mounted under `/api/v1`.
 | `GET` | `/auth/me` | Bearer access token | Retrieve the current user |
 | `GET` | `/auth/google` | No | Start Google OAuth login |
 | `GET` | `/auth/google/callback` | No | Google OAuth callback |
+| `PATCH` | `/auth/role` | Bearer access token | Select the role for a new Google user |
 | `GET` | `/mentor/me` | Bearer mentor access token | Retrieve the mentor profile |
 | `PUT` | `/mentor/me` | Bearer mentor access token | Create or update the mentor profile |
 | `POST` | `/mentor/me/slots` | Bearer mentor access token | Add a future availability slot |
@@ -100,6 +103,26 @@ Start Google login from:
 http://localhost:3000/api/v1/auth/google
 ```
 
+### Google Login and Role Selection
+
+Google OAuth requires a verified Google email.
+
+- A new Google account is created with `roleSelected: false`.
+- The frontend should show Student/Mentor role selection after Google callback.
+- Send `PATCH /api/v1/auth/role` with a bearer access token and:
+
+  ```json
+  {
+    "role": "student"
+  }
+  ```
+
+  `role` must be `student` or `mentor`. Role selection is one-time.
+- Existing Google users go directly to the dashboard.
+- Existing email/password accounts with the same verified Google email are automatically linked to Google and go directly to the dashboard.
+- Existing accounts keep their existing role and `roleSelected: true`.
+- Authenticated user responses include `roleSelected`, so the frontend can decide whether to show the role screen.
+
 ### Registration and Login Payloads
 
 The API does not include built-in/default login credentials. Create an account through `/auth/register`, then use the same email and password with `/auth/login`.
@@ -110,7 +133,8 @@ Register:
 {
   "name": "Test",
   "email": "test2@gmail.com",
-  "password": "Test@12345"
+  "password": "Test@12345",
+  "role": "student"
 }
 ```
 
@@ -124,6 +148,20 @@ Login:
 ```
 
 Registration passwords must be at least 8 characters, contain at least one letter and one number, and be no more than 72 UTF-8 bytes. The credentials above are development examples; do not use or commit real or production passwords to the README or source control.
+
+### Admin Account
+
+The backend does not create a default admin account and does not provide an admin registration endpoint. An admin account must be created manually in MongoDB or through a one-time local seed script.
+
+For local development only, use this example account:
+
+```text
+Email: admin@example.com
+Password: Admin@12345
+Role: admin
+```
+
+The password stored in MongoDB must be a bcrypt hash of `Admin@12345`; never store the plain password. The account must have `role: "admin"` and `roleSelected: true`. Use a one-time local script or MongoDB tooling to create/update the account. Do not use these example credentials in production.
 
 Send authenticated requests with:
 
