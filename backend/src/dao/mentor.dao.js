@@ -28,6 +28,55 @@ export const addSlots = async (user, startAt) => {
 }
 
 
+export const holdSlot = (mentorId, slotId, bookingId) => {
+
+    const date = new Date()
+
+    return mentorModel.findOneAndUpdate(
+        {
+            _id: mentorId,
+            status: "approved",
+            slots: {
+                $elemMatch: {
+                    _id: slotId,
+                    isBooked: false,
+                    startAt: { $gt: date },
+                    $or: [{ heldUntil: null }, { heldUntil: { $lt: date } }],
+                }
+            }
+        }, {
+        $set: {
+            'slots.$.heldBy': bookingId,
+            'slots.$.heldUntil': new Date(date.getTime() + 10 * 60 * 1000)
+        }
+    },
+        {
+            new: true
+        }
+    )
+
+}
+
+
+export const confirmSlot = (mentorId, slotId, bookingId) => {
+    return mentorModel.findOneAndUpdate(
+        {
+            _id: mentorId,
+            slots:
+            {
+                $elemMatch:
+                {
+                    _id: slotId,
+                    heldBy: bookingId
+                }
+            }
+        },
+        { $set: { 'slots.$.isBooked': true } },
+        { new: true }
+    )
+}
+
+
 export const removeSlot = (user, slotId) =>
     mentorModel.findOneAndUpdate(
         { user, slots: { $elemMatch: { _id: slotId, isBooked: false } } },
@@ -57,3 +106,5 @@ export const listPending = () => {
 export const setStatus = (id, status) => {
     return mentorModel.findByIdAndUpdate(id, { status }, { returnDocument: 'after' })
 }
+
+

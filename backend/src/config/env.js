@@ -2,7 +2,8 @@ import "dotenv/config";
 
 
 
-const required = ["MONGO_URI", "ACCESS_TOKEN_SECRET", "REFRESH_TOKEN_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_CALLBACK_URI"]
+
+const required = ["MONGO_URI", "ACCESS_TOKEN_SECRET", "REFRESH_TOKEN_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_CALLBACK_URI", "RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"]
 
 for (const key of required) {
     if (!process.env[key]?.trim()) {
@@ -30,4 +31,9 @@ export const env = Object.freeze({
         clientSecret: process.env.GOOGLE_CLIENT_SECRET,
         callbackUri: process.env.GOOGLE_CALLBACK_URI,
     }),
+    razorpay: Object.freeze({
+        apiKeyId: process.env.RAZORPAY_KEY_ID,
+        secretKey: process.env.RAZORPAY_KEY_SECRET
+
+    })
 })
