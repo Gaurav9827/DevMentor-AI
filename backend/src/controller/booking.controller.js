@@ -1,7 +1,7 @@
 import mongoose from "mongoose"
 import { AppError } from "../utils/AppError.js"
-import { createBookingRecord, findById, findByOrder, moveStatus } from "../dao/booking.dao.js"
-import { confirmSlot, findMentorByUser, holdSlot } from "../dao/mentor.dao.js"
+import { createBookingRecord, findById, findByOrder, listBooking, moveStatus } from "../dao/booking.dao.js"
+import { confirmSlot, findMentorByUser, holdSlot, releaseSlot } from "../dao/mentor.dao.js"
 import { razorpay } from "../config/razorpay.js"
 import { sendSuccess } from "../utils/apiResponse.js"
 import { env } from "../config/env.js"
@@ -109,3 +109,69 @@ export const verifyPayment = async (req, res) => {
     return sendSuccess(res, 200, `Booking ${booking.status}`, booking)
 
 }
+
+
+export const myBooking = async (req, res) => {
+
+    let filter = { student: req.user.id }
+
+    if (req.user.role === 'mentor') {
+        const mentor = await findMentorByUser(req.user.id)
+        if (!mentor) {
+            return sendSuccess(res, 200, "Booking Fetched", [])
+        }
+        filter = { mentor: mentor_id, status: { $ne: 'pending' } }
+    }
+
+    return sendSuccess(res, 200, "Boooking Fetched", await listBooking(filter))
+}
+
+
+export const getBooking = async (req, res) => {
+    return sendSuccess(res, 200, "Booking Fetched", await getOwnBooking(req))
+
+
+}
+
+
+
+export const completeBooking = async (req, res) => {
+
+    const booking = await getOwnBooking(req)
+
+    if (booking.startAt > new Date()) {
+        throw new AppError(400, "Session has not started yet")
+    }
+    const done = await moveStatus(booking._id, 'confirmed', 'completed')
+
+    if (!done) {
+        throw new AppError(409, "Only a confirmed booking can be completed")
+    }
+
+    return sendSuccess(res, 200, 'Session completed', done)
+}
+
+
+
+export const cancelBooking = async (req, res) => {
+
+    const booking = getOwnBooking(req)
+    if (req.user.role === 'student' && booking.startAt <= new Date()) {
+        throw new AppError(400, "Sesssion has already started")
+    }
+
+    const locked = await moveStatus(booking._id, "confirmed", "refund_due")
+    if (!locked) throw new AppError(409, 'This booking cannot be cancelled');
+
+
+    await razorpay().payments.refund(locked.paymentId, { amount: locked.amount })
+
+    const refund = moveStatus(locked._id, 'refund_due', 'refunded')
+
+    await releaseSlot(locked.mentor, locked.slotId, locked._id)
+
+    return sendSuccess(res, 200, 'Booking cancelled and refund started', refunded);
+
+}
+
+

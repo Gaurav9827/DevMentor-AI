@@ -12,6 +12,7 @@ REST API for DevMentor AI, built with Node.js, Express, Mongoose, and JWT authen
 - Refresh-token rotation using an HTTP-only cookie
 - Logout and current-user profile endpoints
 - Mentor profile management, availability slots, and public mentor discovery
+- Student booking, Razorpay order/payment verification, booking status, completion, and cancellation/refund flows
 - Request validation and centralized error handling
 - MongoDB persistence
 
@@ -42,6 +43,7 @@ REST API for DevMentor AI, built with Node.js, Express, Mongoose, and JWT authen
    - `REFRESH_TOKEN_SECRET`
 
    For Google login, also configure `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_CALLBACK_URI`.
+   For booking and payment, also configure `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET`.
    Do not commit real secrets.
 
 4. Start the API:
@@ -67,6 +69,8 @@ For a non-watch process, use `npm start`.
 | `GOOGLE_CLIENT_ID` | Yes | - | Google OAuth client ID |
 | `GOOGLE_CLIENT_SECRET` | Yes | - | Google OAuth client secret |
 | `GOOGLE_CALLBACK_URI` | Yes | - | Google OAuth callback URL |
+| `RAZORPAY_KEY_ID` | Yes | - | Razorpay API key ID used to create orders and initialize checkout |
+| `RAZORPAY_KEY_SECRET` | Yes | - | Razorpay API key secret used to verify payment signatures and process refunds |
 
 For local development, use this callback unless you intentionally configure another URL:
 
@@ -96,6 +100,12 @@ All routes are mounted under `/api/v1`.
 | `DELETE` | `/mentor/me/slots/:slotId` | Bearer mentor access token | Remove an available slot |
 | `GET` | `/mentor` | No | List approved mentors, optionally filtered by skill |
 | `GET` | `/mentor/:id` | No | Retrieve an approved mentor by mentor profile ID |
+| `POST` | `/bookings` | Bearer student access token | Hold an available mentor slot and create a Razorpay order |
+| `POST` | `/bookings/verify` | Bearer student access token | Verify a Razorpay payment signature and confirm the booking |
+| `GET` | `/bookings` | Bearer student or mentor access token | List bookings for the authenticated student or mentor |
+| `GET` | `/bookings/:id` | Bearer student or mentor access token | Retrieve an owned booking |
+| `PATCH` | `/bookings/:id/complete` | Bearer mentor access token | Mark a confirmed booking as completed |
+| `PATCH` | `/bookings/:id/cancel` | Bearer student or mentor access token | Cancel a confirmed booking and start its refund |
 
 Start Google login from:
 
@@ -225,6 +235,78 @@ The `skill` query is trimmed and normalized to lowercase. Retrieve one approved 
 ```text
 GET /api/v1/mentor/<mentor-profile-id>
 ```
+
+### Booking and Payment
+
+Students can book a future availability slot from an approved mentor. Booking creation holds the selected slot for 10 minutes and creates a Razorpay order. The student sends a question with the booking request:
+
+```json
+{
+  "mentorId": "<approved-mentor-profile-id>",
+  "slotId": "<mentor-slot-id>",
+  "question": "Can you review my Node.js backend architecture?"
+}
+```
+
+Send the request with a student access token:
+
+```text
+POST /api/v1/bookings
+```
+
+The response includes the created booking, Razorpay `orderId`, and `keyId`. The frontend uses the order ID and key ID with Razorpay Checkout to collect payment. `question` must contain 1-1000 characters.
+
+After Razorpay Checkout succeeds, verify the payment with the authenticated student:
+
+```json
+{
+  "razorpay_order_id": "<order-id>",
+  "razorpay_payment_id": "<payment-id>",
+  "razorpay_signature": "<signature>"
+}
+```
+
+```text
+POST /api/v1/bookings/verify
+```
+
+The server verifies the HMAC signature, finds the student's booking by order ID, confirms the held slot, and changes the booking status from `pending` to `confirmed`. If the slot can no longer be confirmed, the status becomes `refund_due`.
+
+Booking statuses are:
+
+- `pending`: order created, payment not yet verified
+- `confirmed`: payment verified and mentor slot confirmed
+- `refund_due`: payment verified but the held slot could not be confirmed, or cancellation refund is being processed
+- `completed`: mentor marked the session as completed after its start time
+- `refunded`: cancellation refund completed
+
+List bookings for the authenticated user:
+
+```text
+GET /api/v1/bookings
+```
+
+Students receive their own bookings. Mentors receive their own mentor bookings, excluding pending bookings. Retrieve one owned booking:
+
+```text
+GET /api/v1/bookings/<booking-id>
+```
+
+Only the booking student or the booking's mentor can retrieve an owned booking.
+
+A mentor can mark a confirmed booking as completed after the session start time:
+
+```text
+PATCH /api/v1/bookings/<booking-id>/complete
+```
+
+A student or mentor can cancel a confirmed booking:
+
+```text
+PATCH /api/v1/bookings/<booking-id>/cancel
+```
+
+Cancellation changes the booking to `refund_due`, starts a Razorpay refund for the original payment, then changes the booking to `refunded` and releases the mentor slot. Students cannot cancel after the session has started.
 
 ## Project Structure
 

@@ -77,6 +77,14 @@ export const confirmSlot = (mentorId, slotId, bookingId) => {
 }
 
 
+
+export const releaseSlot = (mentorId, slotId, bookingId) =>
+    mentorModel.findOneAndUpdate(
+        { _id: mentorId, slots: { $elemMatch: { _id: slotId, heldBy: bookingId } } },
+        { $set: { 'slots.$.isBooked': false }, $unset: { 'slots.$.heldBy': 1, 'slots.$.heldUntil': 1 } }
+    );
+
+
 export const removeSlot = (user, slotId) =>
     mentorModel.findOneAndUpdate(
         { user, slots: { $elemMatch: { _id: slotId, isBooked: false } } },

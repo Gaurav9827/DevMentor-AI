@@ -14,6 +14,15 @@ export const findByOrder = (orderId, student) => {
 }
 
 
-export const moveStatus = (id, from, to, extra) => {
-    return bookingModel.findOneAndUpdate({ _id: id, status: from }, { status: to, ...extra }, { returnDocument :'after' })
+export const listBooking = (filter) => {
+
+    return bookingModel.find(filter).sort({ startAt: -1 })
+
 }
+
+export const moveStatus = (id, from, to, extra) => {
+    return bookingModel.findOneAndUpdate({ _id: id, status: from }, { status: to, ...extra }, { returnDocument: 'after' })
+}
+
+
+
